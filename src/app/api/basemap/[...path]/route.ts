@@ -93,6 +93,18 @@ export async function GET(req: Request, { params }: { params: Promise<{ path: st
   const configured = !!server && /^https?:\/\//.test(server) && TILESET.test(tileset);
 
   if (!configured) {
+    if (path.length === 1 && path[0] === 'style') {
+      try {
+        const fallback = await fetch('https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json');
+        if (fallback.ok) {
+          return new NextResponse(await fallback.text(), {
+            headers: { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=300' },
+          });
+        }
+      } catch {
+        // Fall through to 503 if offline
+      }
+    }
     return NextResponse.json(
       { error: 'No tile server is set up: set BASEMAP_URL and BASEMAP_TILESET (see .env.example).' },
       { status: 503, headers: { 'Cache-Control': 'no-store' } },
